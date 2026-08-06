@@ -222,14 +222,11 @@ fun FusedStatusScreen(
                 }
 
                 loadingMessage = context.getString(R.string.fetching_db)
-                // 2. Fetch Database
-                val api = RetrofitInstance.api
-                val database = api.getDatabase()
-                val deviceData = database[model]
-                currentDeviceData = deviceData
 
-                // Check for app updates on GitHub
+                // Check for app updates on GitHub (before DB fetch so update
+                // prompt still shows even if the DB is broken/incompatible)
                 try {
+                    val api = RetrofitInstance.api
                     val latestRelease = api.getLatestRelease()
                     val currentVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
                     
@@ -243,6 +240,12 @@ fun FusedStatusScreen(
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
+
+                // 2. Fetch Database
+                val api = RetrofitInstance.api
+                val database = api.getDatabase()
+                val deviceData = database[model]
+                currentDeviceData = deviceData
 
                 // Determine conversion status for telemetry
                 val expectEsim = deviceData?.expectEsim ?: false
