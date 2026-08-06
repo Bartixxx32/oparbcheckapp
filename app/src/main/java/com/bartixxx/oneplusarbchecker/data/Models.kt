@@ -1,5 +1,6 @@
 package com.bartixxx.oneplusarbchecker.data
 
+import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 
 data class DeviceData(
@@ -13,7 +14,7 @@ data class VersionData(
     @SerializedName("arb") val arb: Int,
     @SerializedName("regions") val regions: List<String>,
     @SerializedName("status") val status: String,
-    @SerializedName("md5") val md5: String?,
+    @SerializedName("md5") val md5: JsonElement?,
     @SerializedName("first_seen") val firstSeen: String? = null,
     @SerializedName("major") val major: Int? = null,
     @SerializedName("minor") val minor: Int? = null,
