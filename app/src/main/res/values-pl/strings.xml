@@ -92,4 +92,6 @@
 
     <string name="alert_notif_title">Powiadomienia o alertach</string>
     <string name="alert_notif_subtitle">Otrzymuj powiadomienia o nowych ogłoszeniach społeczności</string>
+    <string name="badge_installed">Aktualna</string>
+    <string name="badge_latest">Najnowsza</string>
 </resources>

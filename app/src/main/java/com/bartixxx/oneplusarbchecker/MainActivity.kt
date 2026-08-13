@@ -323,7 +323,7 @@ fun FusedStatusScreen(
                     
                     if (rootArb != null) {
                         val dbArbText = if (matchedVersion != null) context.getString(R.string.db_label, matchedVersion.arb) else ""
-                        statusText = "ARB: $rootArb$dbArbText"
+                        statusText = context.getString(R.string.arb_index, rootArb) + dbArbText
                         isFused = rootArb > 0
                         
                         if (matchedVersion != null && matchedVersion.arb != rootArb) {
@@ -1393,7 +1393,7 @@ fun HistoryBottomSheet(
                                             modifier = Modifier.padding(start = 4.dp)
                                         ) {
                                             Text(
-                                                text = "Aktualna",
+                                                text = stringResource(R.string.badge_installed),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                                 fontSize = 11.sp,
                                                 color = Color(0xFF4CAF50),
@@ -1409,7 +1409,7 @@ fun HistoryBottomSheet(
                                             modifier = Modifier.padding(start = 4.dp)
                                         ) {
                                             Text(
-                                                text = "Najnowsza",
+                                                text = stringResource(R.string.badge_latest),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                                 fontSize = 11.sp,
                                                 color = Color(0xFFFFA000),
