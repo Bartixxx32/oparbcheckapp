@@ -16,8 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -175,6 +174,7 @@ fun FusedStatusScreen(
     var loadingMessage by remember { mutableStateOf(context.getString(R.string.initializing)) }
     var currentDeviceData by remember { mutableStateOf<DeviceData?>(null) }
     var currentRegion by remember { mutableStateOf<String?>(null) }
+    var currentVersionName by remember { mutableStateOf("") }
     
     val sheetState = rememberModalBottomSheetState()
     var showHistorySheet by remember { mutableStateOf(false) }
@@ -201,6 +201,7 @@ fun FusedStatusScreen(
                 // 1. Get Device Info
                 val model = SystemUtils.getSystemProperty("ro.product.model") ?: context.getString(R.string.unknown)
                 val version = SystemUtils.getSystemProperty("ro.build.display.id") ?: context.getString(R.string.unknown)
+                currentVersionName = version
 
                 val rootModeEnabled = settingsRepo.rootModeEnabledFlow.first()
                 var rootArb: Int? = null
@@ -557,6 +558,7 @@ fun FusedStatusScreen(
             HistoryBottomSheet(
                 deviceData = currentDeviceData!!,
                 currentRegion = currentRegion,
+                currentVersion = currentVersionName,
                 sheetState = sheetState,
                 onDismiss = { showHistorySheet = false }
             )
@@ -1293,11 +1295,30 @@ fun TelemetryWarningDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 fun HistoryBottomSheet(
     deviceData: DeviceData,
     currentRegion: String?,
+    currentVersion: String,
     sheetState: SheetState,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val sortedVersions = deviceData.versions.entries
         .sortedByDescending { it.value.firstSeen ?: it.key }
+    
+    val latestDbVersion = sortedVersions.firstOrNull()?.key
+
+    val listState = rememberLazyListState()
+
+    // Slide haptic on open
+    LaunchedEffect(Unit) {
+        HapticUtils.vibrateSlide(context)
+    }
+
+    // Delicate clicking while scrolling
+    LaunchedEffect(listState) {
+        snapshotFlow<Int> { listState.firstVisibleItemIndex }
+            .collect {
+                HapticUtils.vibrateTick(context)
+            }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1318,6 +1339,7 @@ fun HistoryBottomSheet(
             )
             
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(sortedVersions) { (version, data) ->
@@ -1363,23 +1385,38 @@ fun HistoryBottomSheet(
                                         )
                                     }
                                     
-                                    // Status badge
-                                    val statusColor = when (data.status) {
-                                        "current" -> Color(0xFF4CAF50)
-                                        "archived" -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    // Custom status badges
+                                    if (version == currentVersion) {
+                                        Surface(
+                                            color = Color(0xFF4CAF50).copy(alpha = 0.2f),
+                                            shape = CircleShape,
+                                            modifier = Modifier.padding(start = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = "Aktualna",
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                fontSize = 11.sp,
+                                                color = Color(0xFF4CAF50),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
-                                    val statusLabel = when (data.status) {
-                                        "current" -> stringResource(R.string.status_current)
-                                        "archived" -> stringResource(R.string.status_archived)
-                                        else -> data.status
+                                    
+                                    if (version == latestDbVersion) {
+                                        Surface(
+                                            color = Color(0xFFFFC107).copy(alpha = 0.2f),
+                                            shape = CircleShape,
+                                            modifier = Modifier.padding(start = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = "Najnowsza",
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                fontSize = 11.sp,
+                                                color = Color(0xFFFFA000),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
-                                    Text(
-                                        text = "• $statusLabel",
-                                        fontSize = 11.sp,
-                                        color = statusColor,
-                                        fontWeight = FontWeight.Medium
-                                    )
                                 }
                                 
                                 // First seen date
