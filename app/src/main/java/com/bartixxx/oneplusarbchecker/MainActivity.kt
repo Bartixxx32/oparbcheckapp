@@ -52,6 +52,7 @@ import com.bartixxx.oneplusarbchecker.data.*
 import com.bartixxx.oneplusarbchecker.ui.theme.AmIFusedTheme
 import com.bartixxx.oneplusarbchecker.worker.ArbCheckWorker
 import com.bartixxx.oneplusarbchecker.utils.HapticUtils
+import com.bartixxx.oneplusarbchecker.utils.RootArbChecker
 import com.bartixxx.oneplusarbchecker.utils.SystemUtils
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -208,18 +209,9 @@ fun FusedStatusScreen(
                 
                 if (rootModeEnabled && SystemUtils.isRootAvailable()) {
                     loadingMessage = context.getString(R.string.checking_root)
-                    // Try xbl_config then xbl
-                    val partitionPath = SystemUtils.getPartitionPath("xbl_config") 
-                        ?: SystemUtils.getPartitionPath("xbl")
-                        
-                    if (partitionPath != null) {
-                        val tempFile = File(context.cacheDir, "xbl_img.img")
-                        val success = SystemUtils.runRootCommand("dd if=$partitionPath of=${tempFile.absolutePath} bs=4096 count=1024")
-                        if (success && tempFile.exists()) {
-                            rootArb = com.bartixxx.oneplusarbchecker.utils.ArbExtractor.extractArbFromImage(tempFile)
-                            tempFile.delete()
-                        }
-                    }
+                    // Check all relevant signed bootloader partitions and
+                    // take the max ARB (xbl_config only for dead models).
+                    rootArb = RootArbChecker.checkRootArb(context, model, version)?.arb
                 }
 
                 loadingMessage = context.getString(R.string.fetching_db)

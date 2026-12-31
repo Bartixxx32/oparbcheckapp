@@ -13,8 +13,8 @@ import androidx.work.WorkerParameters
 import com.bartixxx.oneplusarbchecker.MainActivity
 import com.bartixxx.oneplusarbchecker.R
 import com.bartixxx.oneplusarbchecker.data.*
+import com.bartixxx.oneplusarbchecker.utils.RootArbChecker
 import com.bartixxx.oneplusarbchecker.utils.SystemUtils
-import com.bartixxx.oneplusarbchecker.utils.ArbExtractor
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.first
@@ -74,21 +74,19 @@ class ArbCheckWorker(
             // 1. Try Root ONLY IF build changed to avoid frequent "su" notifications
             if (rootModeEnabled && buildChanged && SystemUtils.isRootAvailable()) {
                 Log.d(TAG, "ArbCheckWorker: Root mode active and build changed, attempting extraction...")
-                
-                // Try xbl_config then xbl
-                val partitionPath = SystemUtils.getPartitionPath("xbl_config") 
-                    ?: SystemUtils.getPartitionPath("xbl")
-                
-                if (partitionPath != null) {
-                    val tempFile = java.io.File(applicationContext.cacheDir, "xbl_bg.img")
-                    val success = SystemUtils.runRootCommand("dd if=$partitionPath of=${tempFile.absolutePath} bs=4096 count=1024")
-                    if (success && tempFile.exists()) {
-                        currentArb = ArbExtractor.extractArbFromImage(tempFile) ?: -1
-                        Log.d(TAG, "ArbCheckWorker: Root extraction result: $currentArb from $partitionPath")
-                        tempFile.delete()
-                    }
+
+                // Check all relevant signed bootloader partitions and take
+                // the max ARB (xbl_config only for dead models).
+                val rootResult = RootArbChecker.checkRootArb(applicationContext, model, version)
+                currentArb = rootResult?.arb ?: -1
+                if (rootResult != null) {
+                    Log.d(
+                        TAG,
+                        "ArbCheckWorker: Root extraction result: ${rootResult.arb} " +
+                            "from ${rootResult.partition}, partitions=${rootResult.partitions}"
+                    )
                 } else {
-                    Log.e(TAG, "ArbCheckWorker: Neither xbl_config nor xbl partitions found!")
+                    Log.e(TAG, "ArbCheckWorker: Root ARB check found no parseable partition")
                 }
             } else if (rootModeEnabled && !buildChanged) {
                 Log.d(TAG, "ArbCheckWorker: Root mode active but build NOT changed, skipping root check.")

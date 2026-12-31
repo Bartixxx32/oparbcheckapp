@@ -10,7 +10,7 @@ This project is a mobile companion to the [OnePlus-antirollchecker](https://gith
 
 - **🛡️ Dual Verification Methods:**
     - **Software Version Analysis:** Cross-references your firmware build with a community-maintained database (oparb.pages.dev).
-    - **Low-Level Verification (Root):** Direct hardware-level extraction of the ARB index from device partitions (`xbl`/`xbl_config`) for 100% accuracy.
+    - **Low-Level Verification (Root):** Direct hardware-level extraction of the ARB index from all relevant signed bootloader partitions (`xbl_config`, `tz`, `xbl`, …), taking the maximum ARB index for 100% accuracy. Dead models (OnePlus 8 / 8 Pro / 8T NA) check `xbl_config` only.
 - **🔍 Real-time ARB Check:** Instantly see if your current firmware is FUSED or SAFE.
 - **📅 Background Monitoring:** Reliable background tasks (WorkManager) check for new firmware releases and notify you if a risky update (increased ARB) is detected.
 - **📚 Firmware History:** Browse a comprehensive list of firmware versions for your specific OnePlus model.
@@ -23,7 +23,7 @@ This project is a mobile companion to the [OnePlus-antirollchecker](https://gith
 
 The app employs two layers of protection:
 1. **Database Layer:** Identifies your device model and build ID, fetching verified ARB data from the cloud.
-2. **Hardware Layer (Optional):** If Root access is available, the app can perform a low-level dump of the bootloader config to read the physical ARB fuse status directly from the hardware.
+2. **Hardware Layer (Optional):** If Root access is available, the app dumps the relevant signed bootloader partitions, parses their ARB metadata (including hash-table v8 and embedded ELF64 images) and reports the maximum ARB index directly from the device.
 
 If a future update is known to increase the ARB index, the app proactively warns you before you install it.
 
