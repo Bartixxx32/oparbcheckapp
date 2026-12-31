@@ -212,23 +212,42 @@ class ArbCheckWorker(
 
                     val gson = Gson()
                     val notifiedJson = settingsRepo.notifiedAlertIdsFlow.first()
-                    val notifiedIds: MutableSet<String> = if (notifiedJson != null) {
-                        gson.fromJson(notifiedJson, object : TypeToken<MutableSet<String>>() {}.type)
-                    } else {
-                        mutableSetOf()
+                    // null means nothing was ever stored; an empty set
+                    // means alerts were fetched before with nothing to
+                    // notify. The two must not be conflated, otherwise
+                    // the first relevant alert is eaten as a "first
+                    // fetch" (see AlertNotificationLogic).
+                    val storedIds: Set<String>? = notifiedJson?.let { json ->
+                        try {
+                            gson.fromJson<Set<String>>(
+                                json,
+                                object : TypeToken<Set<String>>() {}.type
+                            )
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Stored notified alert ids unreadable, treating as empty", e)
+                            emptySet()
+                        }
                     }
+                    // A previous completed worker run proves this is not
+                    // a fresh install, even if nothing was ever stored.
+                    val hasRunBefore = lastKnownBuildId != null ||
+                        settingsRepo.lastCheckTimestampFlow.first() != 0L
 
-                    val newAlerts = notifyAlerts.filter { it.id !in notifiedIds }
+                    val decision = AlertNotificationLogic.decide(
+                        storedIds = storedIds,
+                        notifyAlertIds = notifyAlerts.map { it.id },
+                        hasRunBefore = hasRunBefore
+                    )
+                    Log.d(TAG, "Alert notification decision: ${decision.action}, new=${decision.newAlertIds}")
 
-                    if (notifyAlerts.isNotEmpty() && notifiedIds.isEmpty()) {
-                        // First fetch - save all IDs, send no notifications
-                        settingsRepo.setNotifiedAlertIds(gson.toJson(notifyAlerts.map { it.id }.toSet()))
-                    } else if (newAlerts.isNotEmpty()) {
+                    if (decision.action == AlertNotificationLogic.Action.NOTIFY_NEW) {
+                        val newAlerts = notifyAlerts.filter { it.id in decision.newAlertIds }
                         for (alert in newAlerts) {
                             sendNotification(alert.notificationTitle, alert.message)
                         }
-                        notifiedIds.addAll(newAlerts.map { it.id })
-                        settingsRepo.setNotifiedAlertIds(gson.toJson(notifiedIds))
+                    }
+                    decision.idsToStore?.let { ids ->
+                        settingsRepo.setNotifiedAlertIds(gson.toJson(ids))
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Alert check failed", e)
