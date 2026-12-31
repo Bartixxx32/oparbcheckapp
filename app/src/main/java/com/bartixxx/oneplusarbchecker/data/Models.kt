@@ -44,5 +44,31 @@ data class Alert(
     val title: String,
     val message: String,
     val device: String,
-    val display: String? = null
-)
+    val display: String? = null,
+    // Optional since 1.7.8. Older app versions ignore this unknown JSON
+    // field (Gson) and keep showing the warning triangle as before.
+    // Missing/unknown value also means the warning triangle, so alerts
+    // written before this field existed render exactly as they used to.
+    val icon: String? = null
+) {
+    val iconEmoji: String
+        get() = when (icon?.trim()?.lowercase()) {
+            "info" -> "ℹ️"
+            "success", "check", "ok" -> "✅"
+            "error", "critical", "stop" -> "🛑"
+            "party", "celebration" -> "🎉"
+            "christmas", "tree" -> "🎄"
+            "fireworks", "new_year", "newyear" -> "🎆"
+            "gift" -> "🎁"
+            "none" -> ""
+            else -> "⚠️"
+        }
+
+    val bannerTitle: String
+        get() = if (iconEmoji.isEmpty()) title else "$iconEmoji $title"
+
+    // Notifications only get an icon prefix when one was explicitly chosen,
+    // so pre-icon alerts notify exactly like before.
+    val notificationTitle: String
+        get() = if (icon.isNullOrBlank()) title else bannerTitle
+}

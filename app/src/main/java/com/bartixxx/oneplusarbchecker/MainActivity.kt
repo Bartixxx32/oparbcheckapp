@@ -1473,22 +1473,24 @@ private fun AlertsBanner(alerts: List<Alert>) {
             modifier = Modifier.fillMaxWidth(),
             pageSpacing = 12.dp
         ) { page ->
+            val alert = alerts[page]
+            val (containerColor, contentColor, _) = alertBannerColors(alert.icon)
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFCC80)),
+                colors = CardDefaults.cardColors(containerColor = containerColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "⚠️ ${alerts[page].title}",
+                        text = alert.bannerTitle,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF3E2723),
+                        color = contentColor,
                         fontSize = 14.sp
                     )
                     if (alerts[page].message.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = alerts[page].message,
-                            color = Color(0xFF3E2723).copy(alpha = 0.85f),
+                            color = contentColor.copy(alpha = 0.85f),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
@@ -1510,8 +1512,11 @@ private fun AlertsBanner(alerts: List<Alert>) {
                             .size(if (i == pagerState.currentPage) 8.dp else 6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (i == pagerState.currentPage) Color(0xFFE65100)
-                                else Color(0xFFE65100).copy(alpha = 0.3f)
+                                if (i == pagerState.currentPage)
+                                    alertBannerColors(alerts[pagerState.currentPage].icon).third
+                                else
+                                    alertBannerColors(alerts[pagerState.currentPage].icon).third
+                                        .copy(alpha = 0.3f)
                             )
                     )
                 }
@@ -1519,3 +1524,19 @@ private fun AlertsBanner(alerts: List<Alert>) {
         }
     }
 }
+
+// Banner colors per alert icon. Warning (also the default for alerts
+// without an icon field) keeps the original orange look.
+private fun alertBannerColors(icon: String?): Triple<Color, Color, Color> =
+    when (icon?.trim()?.lowercase()) {
+        "info" -> Triple(Color(0xFFBBDEFB), Color(0xFF0D47A1), Color(0xFF1565C0))
+        "success", "check", "ok" ->
+            Triple(Color(0xFFC8E6C9), Color(0xFF1B5E20), Color(0xFF2E7D32))
+        "error", "critical", "stop" ->
+            Triple(Color(0xFFFFCDD2), Color(0xFFB71C1C), Color(0xFFC62828))
+        "party", "celebration", "christmas", "tree",
+        "fireworks", "new_year", "newyear", "gift" ->
+            Triple(Color(0xFFE1BEE7), Color(0xFF4A148C), Color(0xFF7B1FA2))
+        "none" -> Triple(Color(0xFFE0E0E0), Color(0xFF212121), Color(0xFF616161))
+        else -> Triple(Color(0xFFFFCC80), Color(0xFF3E2723), Color(0xFFE65100))
+    }

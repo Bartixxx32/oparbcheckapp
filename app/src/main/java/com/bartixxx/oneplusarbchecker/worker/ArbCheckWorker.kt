@@ -225,7 +225,7 @@ class ArbCheckWorker(
                         settingsRepo.setNotifiedAlertIds(gson.toJson(notifyAlerts.map { it.id }.toSet()))
                     } else if (newAlerts.isNotEmpty()) {
                         for (alert in newAlerts) {
-                            sendNotification(alert.title, alert.message)
+                            sendNotification(alert.notificationTitle, alert.message)
                         }
                         notifiedIds.addAll(newAlerts.map { it.id })
                         settingsRepo.setNotifiedAlertIds(gson.toJson(notifiedIds))
@@ -269,6 +269,7 @@ class ArbCheckWorker(
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -298,6 +299,7 @@ class ArbCheckWorker(
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
